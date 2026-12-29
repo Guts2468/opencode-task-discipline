@@ -1,12 +1,10 @@
 name: SWE-2 Flash PR Review
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
   workflow_run:
     # List the exact CI workflow names to re-review on completion.
     # Do not include this workflow's own name.
-    workflows: ["CI", "Security", "Tests", "Build"]
+    workflows: ["PR review requested", "CI", "Security", "Tests", "Build"]
     types: [completed]
 
 permissions:
@@ -21,7 +19,6 @@ concurrency:
 jobs:
   review:
     if: >-
-      github.event_name == 'pull_request_target' ||
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion != 'skipped')
