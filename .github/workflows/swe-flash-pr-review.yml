@@ -1,0 +1,44 @@
+name: SWE-2 Flash PR Review
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    # List the exact CI workflow names to re-review on completion.
+    # Do not include this workflow's own name.
+    workflows: ["CI", "Security", "Tests", "Build"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: swe-flash-pr-review-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion != 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: swe-flash-pr-review
+    steps:
+      - name: Review pull request
+        uses: Guts2468/swe-flash-pr-reviewer@9de902c20081a6762ae80a9732bfadfa1cbb5958 # v1.0.1
+        with:
+          github-token: ${{ secrets.SWE_REVIEW_GITHUB_TOKEN }}
+          windsurf-api-key: ${{ secrets.WINDSURF_API_KEY }}
+          app-id: ${{ vars.SWE_REVIEW_APP_ID }}
+          installation-id: ${{ vars.SWE_REVIEW_INSTALLATION_ID }}
+          app-private-key: ${{ secrets.SWE_REVIEW_APP_PRIVATE_KEY }}
+          model: swe-2-flash-medium
+          timeout-seconds: "600"
+          max-context-chars: "90000"
+          max-files: "40"
+          include-ci: "true"
